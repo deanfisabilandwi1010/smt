@@ -1,0 +1,63 @@
+php artisan make:migration create_download_jobs_table
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up()
+    {
+        Schema::create('download_jobs', function (Blueprint $table) {
+            $table->id();
+            $table->string('job_id')->unique();
+            $table->string('filename')->nullable();
+            $table->string('status')->default('pending'); // pending, processing, completed, failed
+            $table->integer('total_pegawai')->default(0);
+            $table->integer('processed_pegawai')->default(0);
+            $table->integer('total_files')->default(0);
+            $table->integer('missing_files')->default(0);
+            $table->text('error_message')->nullable();
+            $table->timestamps();
+        });
+    }
+
+    public function down()
+    {
+        Schema::dropIfExists('download_jobs');
+    }
+};
+
+php artisan migrate --path=/database/migrations/2026_01_08_065814_create_download_jobs_table.php
+
+php artisan make:model DownloadJob
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class DownloadJob extends Model
+{
+    protected $fillable = [
+        'job_id',
+        'filename',
+        'status',
+        'total_pegawai',
+        'processed_pegawai',
+        'total_files',
+        'missing_files',
+        'error_message'
+    ];
+
+    public function getProgressPercentageAttribute()
+    {
+        if ($this->total_pegawai == 0) {
+            return 0;
+        }
+        return round(($this->processed_pegawai / $this->total_pegawai) * 100, 2);
+    }
+}
+
+php artisan make:job DownloadAllArsipJob
