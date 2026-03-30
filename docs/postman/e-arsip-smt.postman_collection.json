@@ -1,0 +1,211 @@
+{
+  "info": {
+    "_postman_id": "9af41ae5-8db2-4a3e-8f13-087472f26003",
+    "name": "E-Arsip SMT REST API",
+    "description": "Postman collection untuk microservice SMT pada prefix `/erp/e-arsip`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const safeJsonArray = (value) => {",
+          "  if (!value) return [];",
+          "  try {",
+          "    const parsed = JSON.parse(value);",
+          "    return Array.isArray(parsed) ? parsed : [];",
+          "  } catch (error) {",
+          "    return [];",
+          "  }",
+          "};",
+          "const expiresIn = Number(pm.variables.get('erp_token_ttl') || 3600);",
+          "const payloadObject = {",
+          "  user_id: Number(pm.variables.get('erp_user_id') || 1),",
+          "  name: pm.variables.get('erp_name') || 'Postman User',",
+          "  email: pm.variables.get('erp_email') || 'postman@example.com',",
+          "  roles: safeJsonArray(pm.variables.get('erp_roles')),",
+          "  permissions: safeJsonArray(pm.variables.get('erp_permissions')),",
+          "  domain: pm.variables.get('erp_domain') || 'http://127.0.0.1:8000',",
+          "  expires_at: Math.floor(Date.now() / 1000) + expiresIn",
+          "};",
+          "const payloadJson = JSON.stringify(payloadObject);",
+          "const payloadBase64 = CryptoJS.enc.Base64.stringify(CryptoJS.enc.Utf8.parse(payloadJson));",
+          "const sharedSecret = pm.variables.get('erp_shared_secret') || '';",
+          "const signature = CryptoJS.HmacSHA256(payloadBase64, sharedSecret).toString();",
+          "pm.request.headers.upsert({ key: 'X-ERP-Payload', value: payloadBase64 });",
+          "pm.request.headers.upsert({ key: 'X-ERP-Signature', value: signature });",
+          "pm.request.headers.upsert({ key: 'X-ERP-Domain', value: payloadObject.domain });"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8004" },
+    { "key": "document_id", "value": "smt:1" },
+    { "key": "erp_domain", "value": "http://127.0.0.1:8000" },
+    { "key": "erp_shared_secret", "value": "" },
+    { "key": "erp_token_ttl", "value": "3600" },
+    { "key": "erp_user_id", "value": "1" },
+    { "key": "erp_name", "value": "Postman User" },
+    { "key": "erp_email", "value": "postman@example.com" },
+    { "key": "erp_roles", "value": "[\"admin\"]" },
+    { "key": "erp_permissions", "value": "[\"archive.read\",\"archive.write\"]" }
+  ],
+  "item": [
+    {
+      "name": "Metadata",
+      "item": [
+        {
+          "name": "Search Data",
+          "request": {
+            "method": "GET",
+            "description": "Pencarian dokumen SMT.",
+            "url": {
+              "raw": "{{base_url}}/erp/e-arsip/search-data?q=&limit=12&all=false",
+              "host": ["{{base_url}}"],
+              "path": ["erp", "e-arsip", "search-data"],
+              "query": [
+                { "key": "q", "value": "" },
+                { "key": "limit", "value": "12" },
+                { "key": "all", "value": "false" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Directory Data",
+          "request": {
+            "method": "GET",
+            "description": "Directory dokumen SMT berdasarkan jenis.",
+            "url": {
+              "raw": "{{base_url}}/erp/e-arsip/directory-data?q=",
+              "host": ["{{base_url}}"],
+              "path": ["erp", "e-arsip", "directory-data"],
+              "query": [
+                { "key": "q", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Form Data",
+          "request": {
+            "method": "GET",
+            "description": "Metadata jenis, sub jenis, dan kode SMT.",
+            "url": {
+              "raw": "{{base_url}}/erp/e-arsip/form-data",
+              "host": ["{{base_url}}"],
+              "path": ["erp", "e-arsip", "form-data"]
+            }
+          }
+        },
+        {
+          "name": "Document Detail Data",
+          "request": {
+            "method": "GET",
+            "description": "Detail satu dokumen SMT.",
+            "url": {
+              "raw": "{{base_url}}/erp/e-arsip/documents/{{document_id}}/data",
+              "host": ["{{base_url}}"],
+              "path": ["erp", "e-arsip", "documents", "{{document_id}}", "data"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Documents",
+      "item": [
+        {
+          "name": "Create Document",
+          "request": {
+            "method": "POST",
+            "description": "Membuat dokumen SMT baru.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "kd_jenis", "value": "01", "type": "text" },
+                { "key": "kd_sub_jenis", "value": "01", "type": "text" },
+                { "key": "kode_smt", "value": "SOP-U-SMT-01", "type": "text" },
+                { "key": "kode_smt_is_manual", "value": "0", "type": "text" },
+                { "key": "uraian", "value": "Dokumen SMT dibuat dari Postman.", "type": "text" },
+                { "key": "dokumen", "type": "file", "src": "" }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/erp/e-arsip/documents",
+              "host": ["{{base_url}}"],
+              "path": ["erp", "e-arsip", "documents"]
+            }
+          }
+        },
+        {
+          "name": "Update Document",
+          "request": {
+            "method": "POST",
+            "description": "Memperbarui dokumen SMT.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "kd_jenis", "value": "01", "type": "text" },
+                { "key": "kd_sub_jenis", "value": "01", "type": "text" },
+                { "key": "kode_smt", "value": "SOP-U-SMT-01", "type": "text" },
+                { "key": "kode_smt_is_manual", "value": "0", "type": "text" },
+                { "key": "uraian", "value": "Dokumen SMT diupdate dari Postman.", "type": "text" },
+                { "key": "dokumen", "type": "file", "src": "" }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/erp/e-arsip/documents/{{document_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["erp", "e-arsip", "documents", "{{document_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete Document",
+          "request": {
+            "method": "DELETE",
+            "description": "Menghapus dokumen SMT beserta file terkait.",
+            "url": {
+              "raw": "{{base_url}}/erp/e-arsip/documents/{{document_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["erp", "e-arsip", "documents", "{{document_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Files",
+      "item": [
+        {
+          "name": "Preview Document",
+          "request": {
+            "method": "GET",
+            "description": "Preview file dokumen SMT.",
+            "url": {
+              "raw": "{{base_url}}/erp/e-arsip/{{document_id}}/preview",
+              "host": ["{{base_url}}"],
+              "path": ["erp", "e-arsip", "{{document_id}}", "preview"]
+            }
+          }
+        },
+        {
+          "name": "Download Document",
+          "request": {
+            "method": "GET",
+            "description": "Unduh file dokumen SMT.",
+            "url": {
+              "raw": "{{base_url}}/erp/e-arsip/{{document_id}}/download",
+              "host": ["{{base_url}}"],
+              "path": ["erp", "e-arsip", "{{document_id}}", "download"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
